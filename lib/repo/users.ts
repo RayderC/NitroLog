@@ -5,14 +5,14 @@ import { deleteFile } from "../files";
 import { storedNamesForVehicles } from "./vehicles";
 
 export type AdminUser = {
-  id: number; username: string; isAdmin: boolean; disabled: boolean; createdAt: string; vehicles: number;
+  id: number; username: string; isAdmin: boolean; disabled: boolean; createdAt: string; amethyst: boolean; noPassword: boolean; vehicles: number;
 };
 
 export function listUsers(): AdminUser[] {
-  const rows = db.prepare(`SELECT u.id, u.username, u.is_admin, u.disabled, u.created_at,
+  const rows = db.prepare(`SELECT u.id, u.username, u.is_admin, u.disabled, u.created_at, u.amethyst_id IS NOT NULL amethyst, u.password LIKE '!sso-%' nopw,
       (SELECT COUNT(*) FROM vehicles v WHERE v.owner_id = u.id) n
-    FROM users u ORDER BY u.id`).all() as { id: number; username: string; is_admin: number; disabled: number; created_at: string; n: number }[];
-  return rows.map(r => ({ id: r.id, username: r.username, isAdmin: !!r.is_admin, disabled: !!r.disabled, createdAt: r.created_at, vehicles: r.n }));
+    FROM users u ORDER BY u.id`).all() as { id: number; username: string; is_admin: number; disabled: number; created_at: string; amethyst: number; nopw: number; n: number }[];
+  return rows.map(r => ({ id: r.id, username: r.username, isAdmin: !!r.is_admin, disabled: !!r.disabled, createdAt: r.created_at, amethyst: !!r.amethyst, noPassword: !!r.nopw, vehicles: r.n }));
 }
 
 function checkPassword(p: unknown): string {
