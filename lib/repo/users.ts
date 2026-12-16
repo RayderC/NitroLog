@@ -72,7 +72,8 @@ export function updateUser(actorId: number, id: number, p: { username?: unknown;
         if (id === actorId) throw new HttpError(400, "You can't remove your own admin access");
         assertOtherAdmin(id);
       }
-      db.prepare("UPDATE users SET is_admin = ? WHERE id = ?").run(p.isAdmin ? 1 : 0, id);
+      // role_at: a role set in Amethyst earlier won't undo this at their next Amethyst sign-in.
+      if (!!p.isAdmin !== !!u.is_admin) db.prepare("UPDATE users SET is_admin = ?, role_at = ? WHERE id = ?").run(p.isAdmin ? 1 : 0, Date.now(), id);
     }
   })();
 }

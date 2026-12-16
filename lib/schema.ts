@@ -337,3 +337,10 @@ CREATE TABLE sign_ins (
 );
 CREATE INDEX sign_ins_user ON sign_ins(user_id, at);
 `;
+
+/** Sign in with Amethyst: which Amethyst user an account belongs to, and when its role last changed (ms). */
+export const SCHEMA_V10 = `
+ALTER TABLE users ADD COLUMN amethyst_id TEXT;
+ALTER TABLE users ADD COLUMN role_at INTEGER NOT NULL DEFAULT 0;
+CREATE UNIQUE INDEX users_amethyst_id ON users(amethyst_id) WHERE amethyst_id IS NOT NULL;
+`;
