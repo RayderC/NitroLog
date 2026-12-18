@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "./db";
 import { getSession } from "./api";
 import { recordSignIn } from "./signIns";
-import { SSO_APP, ssoConfig } from "./sso";
-import { accountForPass, noPassword, originFrom, verifyPass, type SsoAccount, type SsoAccounts, type SsoPass } from "./ssoCore";
+import { SSO_APP, saveSsoConfig, ssoConfig } from "./sso";
+import { accountForPass, checkedVia, noPassword, originFrom, verifyPass, type SsoAccount, type SsoAccounts, type SsoPass } from "./ssoCore";
 
 // The two halves of "Sign in with Amethyst": off to Amethyst, and back with a pass.
 const COOKIE = "nitrolog_sso_state";
@@ -42,7 +42,11 @@ export function startSso(req: NextRequest): NextResponse {
   const origin = originFrom(n => req.headers.get(n));
   if (!cfg) return NextResponse.redirect(new URL("/login?sso_error=Sign+in+with+Amethyst+isn%27t+set+up", origin));
   const state = crypto.randomBytes(24).toString("base64url");
-  const to = new URL("/sso", cfg.url);
+  // A Hub link says where Amethyst is now, signed with the shared secret: follow it if it moved.
+  const q = req.nextUrl.searchParams;
+  const via = checkedVia(cfg.secret, q.get("via"), q.get("vsig"));
+  if (via && via !== cfg.url && !cfg.fromEnv) saveSsoConfig({ url: via, secret: cfg.secret });
+  const to = new URL("/sso", via ?? cfg.url);
   to.search = new URLSearchParams({ app: SSO_APP, return: `${origin}/api/sso/callback`, state }).toString();
   const res = NextResponse.redirect(to);
   res.cookies.set(COOKIE, state, { httpOnly: true, sameSite: "lax", path: "/api/sso", maxAge: 600, secure: origin.startsWith("https:") });
@@ -65,6 +69,7 @@ export async function finishSso(req: NextRequest): Promise<NextResponse> {
   let pass: SsoPass;
   try { pass = verifyPass(cfg.secret, q.get("token"), { aud: origin, nonce: cookie, app: SSO_APP }); }
   catch (e) { return fail((e as Error).message); }
+  if (pass.iss && pass.iss !== cfg.url && !cfg.fromEnv) saveSsoConfig({ url: pass.iss, secret: cfg.secret });
   let id: number;
   try { id = accountForPass(pass, accounts).id; }
   catch (e) { return fail((e as Error).message); }
