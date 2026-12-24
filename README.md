@@ -57,6 +57,10 @@ docker run -d \
 
 Open **http://localhost:7100** and create the admin account.
 
+**Create the admin account before you put it on the internet.** Until one exists, whoever opens the site first becomes the admin.
+
+The Docker image is for 64-bit Intel and AMD machines (`linux/amd64`). On ARM, such as a Raspberry Pi, build it yourself with `docker build -t nitrolog .` from a copy of this repo; that hasn't been tested.
+
 You can sign in over plain HTTP on your own network, or over HTTPS through a reverse proxy or tunnel. If you only ever use HTTPS, set `SESSION_COOKIE_SECURE=true` so the session cookie is never sent unencrypted.
 
 ## Sign in with Amethyst (optional)

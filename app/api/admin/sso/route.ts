@@ -13,7 +13,7 @@ export const GET = route(() => status(), { admin: true });
 export const PUT = route(({ body }) => {
   if (body?.off) { saveSsoConfig(null); return status(); }
   const url = amethystOrigin(body?.url);
-  if (!url) throw bad("Put in Amethyst's address, like rayder.xyz or http://192.168.1.5:3000");
+  if (!url) throw bad("Put in Amethyst's address, like example.com or http://192.168.1.5:3000");
   const secret = String(body?.secret ?? "").trim();
   if (!isGoodSecret(secret)) throw bad("Paste the whole shared secret from Amethyst (Dashboard → System)");
   saveSsoConfig({ url, secret });
