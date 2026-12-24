@@ -37,7 +37,7 @@ function Report({ r, du }: { r: VehicleReport; du: DistanceUnit }) {
   const unit = meterUnit(r.meterType, du);
   return (
     <section className="section">
-      <div className="section-header"><h2 className="section-title">{r.name}{r.archived && <span className="row-sub"> {r.soldOn ? `sold ${fmtDate(r.soldOn)}${r.soldCents !== null ? ` for ${fmtMoney(r.soldCents, r.currency)}` : ""}` : "archived"}</span>}</h2></div>
+      <div className="section-header"><h2 className="section-title">{r.name}{r.friendName && <span className="row-sub"> {r.friendName}'s car</span>}{r.archived && <span className="row-sub"> {r.soldOn ? `sold ${fmtDate(r.soldOn)}${r.soldCents !== null ? ` for ${fmtMoney(r.soldCents, r.currency)}` : ""}` : "archived"}</span>}</h2></div>
       <div className="stats-grid build-stats">
         <div className="stat-card"><div className="stat-card-label">Total cost</div><div className="stat-card-value sm">{fmtMoney(r.totalCents, r.currency)}</div></div>
         <div className="stat-card"><div className="stat-card-label">Cost per {unit}</div><div className="stat-card-value sm">{costPer(r, du)}</div><div className="stat-card-sub">Service and fuel</div></div>
@@ -69,29 +69,32 @@ export default function ReportsPage() {
   if (error) return <div className="page"><p className="form-error">{error}</p></div>;
   if (!data) return <div className="loading">Loading…</div>;
 
-  const shown = data.filter(r => selected === "all" || r.vehicleId === selected);
+  // A friend's car has its own report, but what went into it isn't what your garage cost.
+  const mine = data.filter(r => !r.friendName);
+  const shown = selected === "all" ? mine : data.filter(r => r.vehicleId === selected);
   // Vehicles can use different currencies and nothing is converted, so totals only add up within one.
   const totals = new Map<string, number>();
-  for (const r of data) totals.set(r.currency, (totals.get(r.currency) ?? 0) + r.totalCents);
+  for (const r of mine) totals.set(r.currency, (totals.get(r.currency) ?? 0) + r.totalCents);
 
   return (
     <div className="page">
       <div className="dash-header">
         <div>
           <h1 className="dash-title">Reports</h1>
-          <p className="dash-subtitle">{data.length ? [...totals].map(([c, cents]) => fmtMoney(cents, c)).join(" + ") + " across your garage" : "Add a vehicle to see costs"}</p>
+          <p className="dash-subtitle">{mine.length ? [...totals].map(([c, cents]) => fmtMoney(cents, c)).join(" + ") + " across your garage" : "Add a vehicle to see costs"}</p>
         </div>
       </div>
       {data.length === 0 ? (
         <div className="empty-state"><div className="empty-state-icon"><Icon name="chart" size={36} /></div><div className="empty-state-title">Nothing to report yet</div></div>
       ) : (
         <>
-          {data.length > 1 && (
+          {(data.length > 1 || mine.length === 0) && (
             <div className="chip-wrap section">
-              <button className={`filter-chip ${selected === "all" ? "active" : ""}`} onClick={() => setSelected("all")}>All vehicles</button>
+              <button className={`filter-chip ${selected === "all" ? "active" : ""}`} onClick={() => setSelected("all")}>My vehicles</button>
               {data.map(r => <button key={r.vehicleId} className={`filter-chip ${selected === r.vehicleId ? "active" : ""}`} onClick={() => setSelected(r.vehicleId)}>{r.name}</button>)}
             </div>
           )}
+          {shown.length === 0 && <p className="settings-hint">Nothing of your own yet. Pick a friend's car above to see its costs.</p>}
           {shown.map(r => <Report key={r.vehicleId} r={r} du={me.distanceUnit} />)}
         </>
       )}

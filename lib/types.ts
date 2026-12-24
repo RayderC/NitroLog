@@ -26,6 +26,8 @@ export type Vehicle = {
   soldOn: string | null;
   /** Sale price. Only the owner gets this: people the vehicle is shared with see null. */
   soldCents: number | null;
+  /** Whose car it is, on a friend's car. Null on your own. These stay out of Due, reminders, recalls and spending totals. */
+  friendName: string | null;
   /** Highest reading across manual updates, service records and fill-ups. */
   reading: number | null;
   role: Role;
@@ -181,6 +183,7 @@ export type VehicleReport = {
   archived: boolean;
   soldOn: string | null;
   soldCents: number | null;
+  friendName: string | null;
   byCategory: { category: string; cents: number }[];
   byYear: { year: string; cents: number }[];
   serviceCents: number;

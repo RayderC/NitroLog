@@ -9,7 +9,7 @@ import type { Vehicle } from "@/lib/types";
 import { meterUnit, readingFromInput, type MeterType } from "@/lib/units";
 
 /** Add when `vehicle` is missing, edit otherwise. The meter type and starter schedule only apply when adding. */
-export default function VehicleForm({ vehicle, onClose, onDone }: { vehicle?: Vehicle; onClose: () => void; onDone: (id: number) => void }) {
+export default function VehicleForm({ vehicle, onClose, onDone }: { vehicle?: Vehicle; onClose: () => void; onDone: (id: number, friend: boolean) => void }) {
   const { me } = useMe();
   const [kind, setKind] = useState<VehicleKind>(vehicle?.kind ?? "car");
   const [meter, setMeter] = useState<MeterType>(vehicle?.meterType ?? "distance");
@@ -24,15 +24,17 @@ export default function VehicleForm({ vehicle, onClose, onDone }: { vehicle?: Ve
     plate: vehicle?.plate ?? "",
     currency: vehicle?.currency ?? "USD",
     notes: vehicle?.notes ?? "",
+    friendName: vehicle?.friendName ?? "",
     reading: "",
   });
+  const [friend, setFriend] = useState(!!vehicle?.friendName);
   const [skipped, setSkipped] = useState<string[]>([]);
   const [err, setErr] = useState("");
   const [vinState, setVinState] = useState("");
   const [saving, setSaving] = useState(false);
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
-  const template = useMemo(() => (vehicle ? [] : templateFor(kind, meter)), [vehicle, kind, meter]);
+  const template = useMemo(() => (vehicle || friend ? [] : templateFor(kind, meter)), [vehicle, friend, kind, meter]);
   const unit = meterUnit(meter, me.distanceUnit);
 
   function chooseKind(k: VehicleKind) {
@@ -58,17 +60,19 @@ export default function VehicleForm({ vehicle, onClose, onDone }: { vehicle?: Ve
 
   async function save() {
     setErr("");
+    if (friend && !f.friendName.trim()) return setErr("Enter whose car it is");
     const reading = parseNum(f.reading);
     if (!vehicle && f.reading.trim() !== "" && reading === null) return setErr("The current reading must be a number");
     setSaving(true);
     const details = {
       name: f.name, kind, year: f.year, make: f.make, model: f.model, trim: f.trim, engine: f.engine,
       vin: f.vin, plate: f.plate, currency: f.currency, notes: f.notes,
+      friendName: friend ? f.friendName : "",
     };
     try {
       if (vehicle) {
         await api(`/api/vehicles/${vehicle.id}`, { method: "PATCH", body: details });
-        onDone(vehicle.id);
+        onDone(vehicle.id, friend);
       } else {
         const r = await api<{ id: number }>("/api/vehicles", {
           body: {
@@ -77,7 +81,7 @@ export default function VehicleForm({ vehicle, onClose, onDone }: { vehicle?: Ve
             templates: template.map(t => t.name).filter(n => !skipped.includes(n)),
           },
         });
-        onDone(r.id);
+        onDone(r.id, friend);
       }
     } catch (x) {
       setErr((x as Error).message);
@@ -85,12 +89,28 @@ export default function VehicleForm({ vehicle, onClose, onDone }: { vehicle?: Ve
     }
   }
 
-  const footer = <button className="btn-primary" onClick={save} disabled={saving}>{vehicle ? "Save" : "Add vehicle"}</button>;
+  const footer = <button className="btn-primary" onClick={save} disabled={saving}>{vehicle ? "Save" : friend ? "Add and log work" : "Add vehicle"}</button>;
 
   return (
     <Modal wide title={vehicle ? `Edit ${vehicle.name}` : "Add a vehicle"} onClose={onClose} footer={footer}>
       <div className="form-stack">
         {err && <p className="form-error">{err}</p>}
+        {!vehicle?.soldOn && (
+          <div className="form-group">
+            <span className="form-label">Whose is it?</span>
+            <div className="seg">
+              <button type="button" className={friend ? "" : "on"} aria-pressed={!friend} onClick={() => setFriend(false)}>Mine</button>
+              <button type="button" className={friend ? "on" : ""} aria-pressed={friend} onClick={() => setFriend(true)}>A friend's</button>
+            </div>
+            {friend && <p className="form-hint">For logging work you did on it. It stays out of Due, reminders and your spending totals.</p>}
+          </div>
+        )}
+        {friend && (
+          <div className="form-group">
+            <label className="form-label" htmlFor="v-friend">Friend's name</label>
+            <input id="v-friend" className="form-input" maxLength={80} autoComplete="off" value={f.friendName} onChange={set("friendName")} />
+          </div>
+        )}
         <div className="form-group">
           <label className="form-label" htmlFor="v-kind">Type</label>
           <select id="v-kind" className="form-select" value={kind} onChange={e => chooseKind(e.target.value as VehicleKind)}>
@@ -118,7 +138,7 @@ export default function VehicleForm({ vehicle, onClose, onDone }: { vehicle?: Ve
         </div>
         <div className="form-group">
           <label className="form-label" htmlFor="v-name">Nickname (optional)</label>
-          <input id="v-name" className="form-input" placeholder={[f.year, f.make, f.model].filter(Boolean).join(" ") || "Defaults to year, make and model"} value={f.name} onChange={set("name")} />
+          <input id="v-name" className="form-input" placeholder={[friend && f.friendName.trim() && `${f.friendName.trim()}'s`, f.year, f.make, f.model].filter(Boolean).join(" ") || "Defaults to year, make and model"} value={f.name} onChange={set("name")} />
         </div>
         <div className="form-grid-2">
           <div className="form-group"><label className="form-label" htmlFor="v-plate">Plate</label><input id="v-plate" className="form-input" value={f.plate} onChange={set("plate")} /></div>
@@ -140,7 +160,7 @@ export default function VehicleForm({ vehicle, onClose, onDone }: { vehicle?: Ve
                 <p className="form-hint">This can't be changed later.</p>
               </div>
               <div className="form-group">
-                <label className="form-label" htmlFor="v-reading">Current reading ({unit})</label>
+                <label className="form-label" htmlFor="v-reading">Current reading ({unit}{friend ? ", optional" : ""})</label>
                 <input id="v-reading" className="form-input" inputMode="decimal" value={f.reading} onChange={set("reading")} />
               </div>
             </div>

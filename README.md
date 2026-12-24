@@ -27,6 +27,7 @@ Self-hosted maintenance tracker for cars, motorcycles, powersports, and project 
 - **Sign-ins**: Settings lists your recent sign-ins and wrong-password tries, and can sign out every other device.
 - **Odometer or hours**: any service or fill-up updates the reading, and there's a one-tap update as well.
 - **Fuel log** (optional): fill-ups with fuel economy, tucked inside each vehicle.
+- **Friends' cars**: log work you did on a car you don't own. Pick **A friend's** when adding a vehicle, and a VIN is enough to fill in the rest. Friends' cars get their own section in the Garage and stay out of Due, reminders, recall checks and your spending totals.
 - **VIN lookup**: optional decode through the free NHTSA database, which mainly covers US-market vehicles. You can always type details in.
 - **Parts page**: opens on **Used before**, every part and fluid you've logged, grouped as one entry per part with how often you used it, what it last cost, what you've spent, which vehicles, and its store link. Search it, filter by vehicle, parts or fluids, watched or linked, and sort by recent, most used, name, spent or price. The filters are remembered on each device.
 - **On the shelf** (second tab on the Parts page): spare parts and fluids with part numbers, locations and low-stock warnings, for anyone who keeps stock. Using one on a service takes it out of stock, and editing or deleting that record puts it back.

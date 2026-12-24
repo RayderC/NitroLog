@@ -344,3 +344,8 @@ ALTER TABLE users ADD COLUMN amethyst_id TEXT;
 ALTER TABLE users ADD COLUMN role_at INTEGER NOT NULL DEFAULT 0;
 CREATE UNIQUE INDEX users_amethyst_id ON users(amethyst_id) WHERE amethyst_id IS NOT NULL;
 `;
+
+/** A friend's car: one you've worked on but don't own. Holds the friend's name, and is null on your own vehicles. */
+export const SCHEMA_V11 = `
+ALTER TABLE vehicles ADD COLUMN friend_name TEXT;
+`;

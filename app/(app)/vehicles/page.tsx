@@ -17,7 +17,8 @@ export default function GaragePage() {
   const { data, error } = useApi<Vehicle[]>("/api/vehicles");
   const [adding, setAdding] = useState(false);
 
-  const active = data?.filter(v => !v.archived) ?? [];
+  const active = data?.filter(v => !v.archived && !v.friendName) ?? [];
+  const friends = data?.filter(v => !v.archived && v.friendName) ?? [];
   const archived = data?.filter(v => v.archived && !v.soldOn) ?? [];
   const sold = data?.filter(v => v.soldOn) ?? [];
 
@@ -32,6 +33,7 @@ export default function GaragePage() {
       </div>
       <div className="row-stats">
         <span>{KINDS.find(k => k.value === v.kind)?.label}</span>
+        {v.friendName && <span>{v.friendName}'s car</span>}
         <span><b>{fmtReading(v.reading, v.meterType, me.distanceUnit)}</b></span>
         {v.soldOn && <span>Sold {fmtDate(v.soldOn)}{v.soldCents !== null ? ` for ${fmtMoney(v.soldCents, v.currency)}` : ""}</span>}
         {v.role !== "owner" && <span>Owner {v.ownerName}</span>}
@@ -52,10 +54,16 @@ export default function GaragePage() {
             <div className="empty-state">
               <div className="empty-state-icon"><Icon name="car" size={36} /></div>
               <div className="empty-state-title">No vehicles yet</div>
-              <p className="empty-state-desc">Add a car, bike, ATV or project to start tracking it.</p>
+              <p className="empty-state-desc">Add a car, bike, ATV or project to start tracking it, or a friend's car you've worked on.</p>
             </div>
           )}
           <div className="row-list section">{active.map(card)}</div>
+          {friends.length > 0 && (
+            <section className="section">
+              <div className="section-header"><h2 className="section-title">Friends' cars</h2></div>
+              <div className="row-list">{friends.map(card)}</div>
+            </section>
+          )}
           {archived.length > 0 && (
             <section className="section">
               <div className="section-header"><h2 className="section-title">Archived</h2></div>
@@ -70,7 +78,7 @@ export default function GaragePage() {
           )}
         </>
       )}
-      {adding && <VehicleForm onClose={() => setAdding(false)} onDone={id => router.push(`/vehicles/${id}`)} />}
+      {adding && <VehicleForm onClose={() => setAdding(false)} onDone={(id, friend) => router.push(friend ? `/service/new?vehicle=${id}` : `/vehicles/${id}`)} />}
     </div>
   );
 }

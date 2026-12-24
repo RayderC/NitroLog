@@ -88,7 +88,7 @@ export default function DuePage() {
       )}
 
       {updating && <ReadingModal vehicle={updating} onClose={() => setUpdating(null)} onDone={() => { setUpdating(null); reload(); }} />}
-      {adding && <VehicleForm onClose={() => setAdding(false)} onDone={id => { window.location.href = `/vehicles/${id}`; }} />}
+      {adding && <VehicleForm onClose={() => setAdding(false)} onDone={(id, friend) => { window.location.href = friend ? `/service/new?vehicle=${id}` : `/vehicles/${id}`; }} />}
     </div>
   );
 }

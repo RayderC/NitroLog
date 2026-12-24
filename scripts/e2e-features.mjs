@@ -272,6 +272,31 @@ check("stranger can't import", r.status === 404);
 r = await a("POST", `/api/vehicles/${imp}/import`, { type: "service", rows: [] });
 check("empty import refused", r.status === 400);
 
+// ── Friends' cars ──
+const dueBefore = (await a("GET", `/api/due?today=${today}`)).data.vehicles.length;
+r = await a("POST", "/api/vehicles", { kind: "car", friendName: "Sam", year: 2015, make: "Honda", model: "Civic", vin: "1hgcm82633a004352", today });
+const pal = r.data.id;
+check("friend's car added", r.status === 200, r.data);
+const palCar = async () => (await a("GET", `/api/vehicles/${pal}`)).data.vehicle;
+r = await palCar();
+check("friend's car named after them", r.friendName === "Sam" && r.name === "Sam's 2015 Honda Civic" && r.vin === "1HGCM82633A004352", r);
+r = await a("POST", `/api/vehicles/${pal}/service`, svc({ title: "Window tint", category: "upgrade", items: [{ kind: "part", name: "Tint film", quantity: 1, costCents: 4000 }] }));
+check("work logged on it without a reading", r.status === 200, r.data);
+await a("POST", `/api/vehicles/${pal}/schedule`, { name: "Oil", intervalMonths: 1, baseDate: "2020-01-01" });
+r = (await a("GET", `/api/due?today=${today}`)).data;
+check("friend's car stays out of Due", r.vehicles.length === dueBefore && !r.items.some(i => i.vehicleId === pal), r.vehicles.length);
+r = (await a("GET", "/api/reports")).data.find(x => x.vehicleId === pal);
+check("its report is marked as a friend's", r.friendName === "Sam" && r.totalCents === 4000, r);
+check("friend's car can't be sold", (await a("POST", `/api/vehicles/${pal}/sold`, { date: today })).status === 400);
+await a("PATCH", `/api/vehicles/${pal}`, { archived: true });
+await a("PATCH", `/api/vehicles/${pal}`, { archived: false });
+check("archiving keeps whose it is", (await palCar()).friendName === "Sam");
+check("stranger can't see it", (await c("GET", `/api/vehicles/${pal}`)).status === 404);
+await a("PATCH", `/api/vehicles/${pal}`, { friendName: "" });
+r = (await a("GET", `/api/due?today=${today}`)).data;
+check("making it yours puts it on Due", r.items.some(i => i.vehicleId === pal));
+check("your own car has no friend name", (await a("GET", `/api/vehicles/${car}`)).data.vehicle.friendName === null);
+
 // Deleting a vehicle takes its files with it (checked from outside by the runner too).
 const del = (await a("POST", "/api/vehicles", { kind: "other", name: "Delete me", today })).data.id;
 const delFile = (await upload(a, del, JPEG, "gone.jpg", "image/jpeg")).data.id;

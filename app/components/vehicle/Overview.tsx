@@ -36,7 +36,7 @@ export default function Overview({ vehicle: v, readings, reload, onDeleted }: {
     ["VIN", v.vin],
     ["Plate", v.plate],
     ["Currency", v.currency],
-    ["Owner", v.ownerName],
+    ["Owner", v.friendName ?? v.ownerName],
   ];
 
   return (
@@ -84,7 +84,7 @@ export default function Overview({ vehicle: v, readings, reload, onDeleted }: {
 
       {canEdit && (
         <div className="flex gap-2 section" style={{ flexWrap: "wrap" }}>
-          {v.role === "owner" && !v.soldOn && <button className="btn-primary btn-sm" onClick={() => setSelling(true)}>Mark as sold</button>}
+          {v.role === "owner" && !v.soldOn && !v.friendName && <button className="btn-primary btn-sm" onClick={() => setSelling(true)}>Mark as sold</button>}
           {v.role === "owner" && v.soldOn && (
             <button className="btn-secondary btn-sm" onClick={() => {
               if (confirm(`Put ${v.name} back in your garage? The sale date and price will be cleared.`)) {
@@ -94,12 +94,12 @@ export default function Overview({ vehicle: v, readings, reload, onDeleted }: {
           )}
           {!v.soldOn && (
             <button className="btn-secondary btn-sm" onClick={() => act(() => api(`/api/vehicles/${v.id}`, { method: "PATCH", body: { archived: !v.archived } }))}>
-              {v.archived ? "Restore from archive" : "Archive (stored)"}
+              {v.archived ? "Restore from archive" : v.friendName ? "Archive" : "Archive (stored)"}
             </button>
           )}
           {v.role === "owner" && (
             <button className="btn-danger btn-sm" onClick={() => {
-              if (confirm(`Delete ${v.name} and its entire history? This can't be undone. Mark it as sold or archive it instead if you want to keep the records.`)) {
+              if (confirm(`Delete ${v.name} and its entire history? This can't be undone. ${v.friendName ? "Archive it" : "Mark it as sold or archive it"} instead if you want to keep the records.`)) {
                 act(() => api(`/api/vehicles/${v.id}`, { method: "DELETE" }), onDeleted);
               }
             }}>Delete vehicle</button>
@@ -107,7 +107,7 @@ export default function Overview({ vehicle: v, readings, reload, onDeleted }: {
         </div>
       )}
 
-      {!v.soldOn && <RecallsCard vehicle={v} />}
+      {!v.soldOn && !v.friendName && <RecallsCard vehicle={v} />}
 
       {updating && <ReadingModal vehicle={v} onClose={() => setUpdating(false)} onDone={() => { setUpdating(false); reload(); }} />}
       {selling && <SoldModal vehicle={v} onClose={() => setSelling(false)} onDone={() => { setSelling(false); reload(); }} />}

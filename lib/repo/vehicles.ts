@@ -9,7 +9,7 @@ type Row = {
   id: number; owner_id: number; owner_name: string; name: string; kind: VehicleKind; year: number | null;
   make: string | null; model: string | null; trim: string | null; engine: string | null; vin: string | null;
   plate: string | null; meter_type: MeterType; currency: string; notes: string | null; archived: number;
-  sold_on: string | null; sold_cents: number | null; role: Role; members: number;
+  sold_on: string | null; sold_cents: number | null; friend_name: string | null; role: Role; members: number;
 };
 
 const SELECT = `SELECT v.*, u.username AS owner_name,
@@ -33,7 +33,7 @@ function toVehicle(r: Row): Vehicle {
   return {
     id: r.id, name: r.name, kind: r.kind, year: r.year, make: r.make, model: r.model, trim: r.trim, engine: r.engine,
     vin: r.vin, plate: r.plate, meterType: r.meter_type, currency: r.currency, notes: r.notes, archived: !!r.archived,
-    soldOn: r.sold_on, soldCents: r.role === "owner" ? r.sold_cents : null,
+    soldOn: r.sold_on, soldCents: r.role === "owner" ? r.sold_cents : null, friendName: r.friend_name,
     reading: currentReading(r.id), role: r.role, ownerName: r.owner_name, shared: r.members > 0,
   };
 }
@@ -78,9 +78,12 @@ function details(b: any) {
     vin: text(b.vin, 17)?.toUpperCase() ?? null,
     plate: text(b.plate, 20),
     notes: text(b.notes, 4000),
+    friendName: text(b.friendName, 80),
   };
   const fallback = [parts.year, parts.make, parts.model].filter(Boolean).join(" ");
-  return { ...parts, name: text(b.name, 80) ?? (fallback || null) };
+  // "Sam's 2015 Honda Civic", so a friend's car never looks like one of yours.
+  const generated = fallback && parts.friendName ? `${parts.friendName}'s ${fallback}`.slice(0, 80) : fallback;
+  return { ...parts, name: text(b.name, 80) ?? (generated || null) };
 }
 
 /** `templates` is the names of starter items to add. The server looks up their intervals itself. */
@@ -94,8 +97,8 @@ export function createVehicle(userId: number, distanceUnit: "mi" | "km", b: any)
   const wanted: string[] = Array.isArray(b.templates) ? b.templates : [];
 
   return db.transaction(() => {
-    const info = db.prepare(`INSERT INTO vehicles (owner_id, name, kind, year, make, model, trim, engine, vin, plate, meter_type, currency, notes)
-      VALUES (@owner, @name, @kind, @year, @make, @model, @trim, @engine, @vin, @plate, @meter, @currency, @notes)`)
+    const info = db.prepare(`INSERT INTO vehicles (owner_id, name, kind, year, make, model, trim, engine, vin, plate, meter_type, currency, notes, friend_name)
+      VALUES (@owner, @name, @kind, @year, @make, @model, @trim, @engine, @vin, @plate, @meter, @currency, @notes, @friendName)`)
       .run({ ...d, owner: userId, kind: k, meter, currency: currency(b.currency) });
     const id = Number(info.lastInsertRowid);
     if (reading !== null) {
@@ -119,7 +122,7 @@ export function updateVehicle(userId: number, id: number, b: any) {
   if (!d.name) throw bad("Vehicle name is required");
   // meter_type is fixed at creation: stored readings would otherwise change meaning.
   db.prepare(`UPDATE vehicles SET name=@name, kind=@kind, year=@year, make=@make, model=@model, trim=@trim, engine=@engine,
-      vin=@vin, plate=@plate, currency=@currency, notes=@notes, archived=@archived WHERE id=@id`).run({
+      vin=@vin, plate=@plate, currency=@currency, notes=@notes, friend_name=@friendName, archived=@archived WHERE id=@id`).run({
     ...d, id,
     kind: kind(b.kind ?? current.kind),
     currency: currency(b.currency ?? current.currency),
@@ -134,6 +137,7 @@ export function updateVehicle(userId: number, id: number, b: any) {
  */
 export function markSold(userId: number, id: number, b: any) {
   const v = requireVehicle(userId, id, "owner");
+  if (v.friendName) throw bad("A friend's car can't be marked as sold");
   const soldOn = day(b.date, "sale date");
   const price = b.price === null || b.price === undefined || b.price === "" ? null : cents(b.price);
   const reading = numOrNull(b.reading, "reading");

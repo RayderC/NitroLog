@@ -43,9 +43,9 @@ export function listSchedule(v: Vehicle, today: string): ScheduleItem[] {
   return rows.map(r => toItem(r, v, today)).sort(byUrgency);
 }
 
-/** Everything due across every active vehicle this user can see. */
+/** Everything due across every active vehicle this user can see. Friends' cars aren't theirs to keep up with. */
 export function dueAcross(userId: number, today: string) {
-  const vehicles = listVehicles(userId).filter(v => !v.archived);
+  const vehicles = listVehicles(userId).filter(v => !v.archived && !v.friendName);
   const items = vehicles.flatMap(v => listSchedule(v, today)).sort(byUrgency);
   return { vehicles, items };
 }

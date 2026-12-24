@@ -330,7 +330,12 @@ export default function ServiceForm({ serviceId, initialVehicle, initialSchedule
                 <label className="form-label" htmlFor="sv-vehicle">Vehicle</label>
                 <select id="sv-vehicle" className="form-select" required value={vehicleId ?? ""} onChange={e => { setVehicleId(Number(e.target.value) || null); setTasks([]); }}>
                   <option value="">Choose a vehicle…</option>
-                  {editable.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                  {editable.filter(v => !v.friendName).map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                  {editable.some(v => v.friendName) && (
+                    <optgroup label="Friends' cars">
+                      {editable.filter(v => v.friendName).map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                    </optgroup>
+                  )}
                 </select>
               </div>
             )}

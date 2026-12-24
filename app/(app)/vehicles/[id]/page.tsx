@@ -29,6 +29,9 @@ const TABS = [
   { id: "sharing", label: "Sharing" },
 ];
 
+/** Upkeep belongs to the car's owner, so a friend's car only has the tabs for logging work on it. */
+const OWN_ONLY = ["schedule", "track", "fuel"];
+
 function VehicleDetail() {
   const { id } = useParams<{ id: string }>();
   const params = useSearchParams();
@@ -42,10 +45,13 @@ function VehicleDetail() {
   if (error) return <div className="page"><div className="empty-state"><div className="empty-state-title">{error}</div><Link className="btn-secondary" href="/vehicles">Back to garage</Link></div></div>;
   if (!data) return <div className="loading">Loading…</div>;
   const { vehicle: v, readings } = data;
+  const tabs = v.friendName ? TABS.filter(t => !OWN_ONLY.includes(t.id)) : TABS;
+  const shown = tabs.some(t => t.id === tab) ? tab : "overview";
   // The name defaults to year, make and model, so don't repeat it underneath.
   const described = [v.year, v.make, v.model, v.trim].filter(Boolean).join(" ");
   const subtitle = [
-    described !== v.name && described,
+    v.friendName && `${v.friendName}'s car`,
+    !v.name.endsWith(described) && described,
     v.archived && !v.soldOn && "Archived",
     v.role === "viewer" && "View only",
   ].filter(Boolean).join(" · ");
@@ -69,20 +75,20 @@ function VehicleDetail() {
       )}
 
       <div className="tabs" role="tablist">
-        {TABS.map(t => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} className={`tab ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>{t.label}</button>
+        {tabs.map(t => (
+          <button key={t.id} role="tab" aria-selected={shown === t.id} className={`tab ${shown === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>{t.label}</button>
         ))}
       </div>
 
-      {tab === "overview" && <Overview vehicle={v} readings={readings} reload={reload} onDeleted={() => router.push("/vehicles")} />}
-      {tab === "service" && <ServiceTab vehicle={v} />}
-      {tab === "schedule" && <ScheduleTab vehicle={v} />}
-      {tab === "specs" && <SpecsTab vehicle={v} />}
-      {tab === "documents" && <DocumentsTab vehicle={v} />}
-      {tab === "build" && <BuildTab vehicle={v} />}
-      {tab === "track" && <TrackTab vehicle={v} />}
-      {tab === "fuel" && <FuelTab vehicle={v} onChanged={reload} />}
-      {tab === "sharing" && <SharingTab vehicle={v} reload={reload} onLeft={() => router.push("/vehicles")} />}
+      {shown === "overview" && <Overview vehicle={v} readings={readings} reload={reload} onDeleted={() => router.push("/vehicles")} />}
+      {shown === "service" && <ServiceTab vehicle={v} />}
+      {shown === "schedule" && <ScheduleTab vehicle={v} />}
+      {shown === "specs" && <SpecsTab vehicle={v} />}
+      {shown === "documents" && <DocumentsTab vehicle={v} />}
+      {shown === "build" && <BuildTab vehicle={v} />}
+      {shown === "track" && <TrackTab vehicle={v} />}
+      {shown === "fuel" && <FuelTab vehicle={v} onChanged={reload} />}
+      {shown === "sharing" && <SharingTab vehicle={v} reload={reload} onLeft={() => router.push("/vehicles")} />}
     </div>
   );
 }

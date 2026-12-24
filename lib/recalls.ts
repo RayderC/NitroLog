@@ -100,7 +100,7 @@ function recipients(vehicleId: number): number[] {
  */
 export async function runRecallCheck(send: (userId: number, msg: { title: string; body: string; url: string }) => Promise<number>) {
   const cutoff = new Date(Date.now() - WEEK).toISOString();
-  const due = db.prepare(`SELECT id, name FROM vehicles WHERE archived = 0 AND sold_on IS NULL AND year IS NOT NULL AND make IS NOT NULL AND model IS NOT NULL
+  const due = db.prepare(`SELECT id, name FROM vehicles WHERE archived = 0 AND sold_on IS NULL AND friend_name IS NULL AND year IS NOT NULL AND make IS NOT NULL AND model IS NOT NULL
     AND (recalls_checked_at IS NULL OR recalls_checked_at < ?) ORDER BY recalls_checked_at IS NOT NULL, recalls_checked_at LIMIT 10`).all(cutoff) as { id: number; name: string }[];
   for (const v of due) {
     try {
