@@ -11,7 +11,12 @@ export const backupConfig: BackupConfig = {
   dir: process.env.BACKUP_DIR || path.join(path.dirname(DB_PATH), "backups"),
   dbName: "nitrolog.db",
   files: { dir: uploadDir(), prefix: "uploads" },
-  async snapshot(dest) { await db.backup(dest); },
+  async snapshot(dest) {
+    await db.backup(dest);
+    // Recent changes sit in the -wal file until SQLite folds them in, which a small app may not reach for weeks.
+    // Doing it here keeps the .db file itself up to date.
+    try { db.pragma("wal_checkpoint(TRUNCATE)"); } catch (e) { console.warn("[backup] checkpoint:", e); }
+  },
   validate(file) {
     if (!looksLikeSqlite(file)) throw new Error("That isn't a NitroLog backup.");
     const test = new Database(file, { readonly: true, fileMustExist: true });

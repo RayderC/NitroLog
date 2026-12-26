@@ -38,7 +38,7 @@ export default function AuthShell({ title, subtitle, children }: { title: string
           ))}
           {NODES.map(([cx, cy, cls], i) => (
             <circle key={i} className={`circuit-node ${cls}`} cx={cx} cy={cy} r="3"
-              style={{ animationDelay: `${(i * 0.11 + 0.6).toFixed(2)}s` }} />
+              style={{ animationDelay: `${(i * 0.1 + 0.6).toFixed(2)}s` }} />
           ))}
         </svg>
         <div className="login-scanline" />
